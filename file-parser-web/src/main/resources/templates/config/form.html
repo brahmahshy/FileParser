@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${config.new ? '添加配置' : '编辑配置'} + ' - 文件解析工具'">配置表单 - 文件解析工具</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .form-section {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .rule-type-card {
+            border: 2px solid #dee2e6;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .rule-type-card.active {
+            border-color: #0d6efd;
+            background-color: #e7f1ff;
+        }
+        .rule-type-card:hover {
+            border-color: #0d6efd;
+        }
+        .form-floating .form-control:focus {
+            border-color: #0d6efd;
+            box-shadow: 0 0 0 0.25rem rgba(13, 110, 253, 0.25);
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-file-earmark-text"></i>
+                文件解析工具
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="/">首页</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/config">配置管理</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/scheduler">调度器</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/about">关于</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- 页面标题 -->
+        <div class="row mb-4">
+            <div class="col">
+                <div class="d-flex align-items-center">
+                    <a href="/config" class="btn btn-outline-secondary me-3">
+                        <i class="bi bi-arrow-left"></i>
+                        返回列表
+                    </a>
+                    <div>
+                        <h1 class="display-6 mb-0">
+                            <i th:class="${config.new ? 'bi bi-plus-circle' : 'bi bi-pencil'}"></i>
+                            <span th:text="${config.new ? '添加配置' : '编辑配置'}">配置表单</span>
+                        </h1>
+                        <p class="text-muted mt-2" th:text="${config.new ? '创建新的文件解析配置' : '修改现有的解析配置'}"></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 配置表单 -->
+        <div class="row justify-content-center">
+            <div class="col-lg-8">
+                <form th:action="@{/config/save}" th:object="${config}" method="post" id="configForm">
+                    <input type="hidden" th:field="*{id}">
+                    
+                    <!-- 基本信息 -->
+                    <div class="form-section">
+                        <h5 class="mb-3">
+                            <i class="bi bi-info-circle"></i>
+                            基本信息
+                        </h5>
+                        
+                        <!-- 文件路径 -->
+                        <div class="form-floating mb-3">
+                            <input type="text" 
+                                   class="form-control" 
+                                   th:field="*{filePath}" 
+                                   th:classappend="${#fields.hasErrors('filePath')} ? 'is-invalid' : ''"
+                                   id="filePath" 
+                                   placeholder="请输入文件路径">
+                            <label for="filePath">
+                                <i class="bi bi-folder"></i>
+                                文件路径 *
+                            </label>
+                            <div class="invalid-feedback" th:if="${#fields.hasErrors('filePath')}" th:errors="*{filePath}"></div>
+                            <div class="form-text">
+                                支持文件路径或目录路径，例如：/path/to/file.csv 或 /path/to/directory
+                            </div>
+                        </div>
+                        
+                        <!-- 启用状态 -->
+                        <div class="form-check form-switch mb-3">
+                            <input class="form-check-input" 
+                                   type="checkbox" 
+                                   th:field="*{enabled}" 
+                                   id="enabled">
+                            <label class="form-check-label" for="enabled">
+                                <i class="bi bi-toggle-on"></i>
+                                启用配置
+                            </label>
+                            <div class="form-text">
+                                只有启用的配置才会被定时任务处理
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 解析规则 -->
+                    <div class="form-section">
+                        <h5 class="mb-3">
+                            <i class="bi bi-gear"></i>
+                            解析规则
+                        </h5>
+                        
+                        <!-- 规则类型选择 -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">规则类型 *</label>
+                            <div class="row">
+                                <div class="col-md-6 mb-3">
+                                    <div class="card rule-type-card h-100" 
+                                         th:classappend="${config.ruleType == 'PATH' ? 'active' : ''}"
+                                         data-rule-type="PATH">
+                                        <div class="card-body text-center">
+                                            <i class="bi bi-folder-symlink display-6 text-info mb-2"></i>
+                                            <h6 class="card-title">文件路径</h6>
+                                            <p class="card-text text-muted small">
+                                                根据文件扩展名使用默认处理器进行解析
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6 mb-3">
+                                    <div class="card rule-type-card h-100" 
+                                         th:classappend="${config.ruleType == 'HANDLER' ? 'active' : ''}"
+                                         data-rule-type="HANDLER">
+                                        <div class="card-body text-center">
+                                            <i class="bi bi-cpu display-6 text-warning mb-2"></i>
+                                            <h6 class="card-title">特殊处理器</h6>
+                                            <p class="card-text text-muted small">
+                                                使用指定的特殊处理器进行解析
+                                            </p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" th:field="*{ruleType}" id="ruleType">
+                            <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('ruleType')}" th:errors="*{ruleType}"></div>
+                        </div>
+                        
+                        <!-- 规则内容 -->
+                        <div id="pathRuleContent" class="rule-content" style="display: none;">
+                            <div class="form-floating mb-3">
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="pathContent" 
+                                       placeholder="请输入文件扩展名">
+                                <label for="pathContent">
+                                    <i class="bi bi-file-earmark"></i>
+                                    文件扩展名
+                                </label>
+                                <div class="form-text">
+                                    例如：.csv, .xml, .json 等（支持多个扩展名，用逗号分隔）
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div id="handlerRuleContent" class="rule-content" style="display: none;">
+                            <div class="form-floating mb-3">
+                                <select class="form-select" id="handlerContent">
+                                    <option value="">请选择特殊处理器</option>
+                                    <option th:each="processor : ${specialProcessors}" 
+                                            th:value="${processor}" 
+                                            th:text="${processor}"></option>
+                                </select>
+                                <label for="handlerContent">
+                                    <i class="bi bi-cpu"></i>
+                                    特殊处理器
+                                </label>
+                                <div class="form-text">
+                                    选择一个可用的特殊处理器来处理文件
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 隐藏的规则内容字段 -->
+                        <input type="hidden" th:field="*{ruleContent}" id="ruleContentHidden">
+                        <div class="invalid-feedback d-block" th:if="${#fields.hasErrors('ruleContent')}" th:errors="*{ruleContent}"></div>
+                    </div>
+                    
+                    <!-- 备注信息 -->
+                    <div class="form-section">
+                        <h5 class="mb-3">
+                            <i class="bi bi-chat-text"></i>
+                            备注信息
+                        </h5>
+                        
+                        <div class="form-floating mb-3">
+                            <textarea class="form-control" 
+                                      th:field="*{remark}" 
+                                      id="remark" 
+                                      placeholder="请输入备注信息" 
+                                      style="height: 100px;"></textarea>
+                            <label for="remark">
+                                <i class="bi bi-chat-text"></i>
+                                备注信息
+                            </label>
+                            <div class="form-text">
+                                可选，用于描述此配置的用途或特殊说明
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 操作按钮 -->
+                    <div class="d-flex justify-content-between">
+                        <a href="/config" class="btn btn-outline-secondary">
+                            <i class="bi bi-x-circle"></i>
+                            取消
+                        </a>
+                        <div>
+                            <button type="button" class="btn btn-outline-info me-2" id="validateBtn">
+                                <i class="bi bi-check-circle"></i>
+                                验证配置
+                            </button>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-save"></i>
+                                <span th:text="${config.new ? '创建配置' : '更新配置'}">保存</span>
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- 验证结果模态框 -->
+    <div class="modal fade" id="validateModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="bi bi-check-circle"></i>
+                        配置验证结果
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="validateResult">
+                    <!-- 验证结果将在这里显示 -->
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">关闭</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-light mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-file-earmark-text"></i>
+                        文件解析工具 v1.0.0
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-gear"></i>
+                        配置表单
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const ruleTypeCards = document.querySelectorAll('.rule-type-card');
+            const ruleTypeInput = document.getElementById('ruleType');
+            const ruleContentHidden = document.getElementById('ruleContentHidden');
+            const pathRuleContent = document.getElementById('pathRuleContent');
+            const handlerRuleContent = document.getElementById('handlerRuleContent');
+            const pathContent = document.getElementById('pathContent');
+            const handlerContent = document.getElementById('handlerContent');
+            const validateBtn = document.getElementById('validateBtn');
+            const configForm = document.getElementById('configForm');
+            
+            // 初始化规则类型显示
+            function initRuleType() {
+                const currentRuleType = ruleTypeInput.value;
+                if (currentRuleType) {
+                    showRuleContent(currentRuleType);
+                    // 设置规则内容
+                    const currentRuleContent = ruleContentHidden.value;
+                    if (currentRuleType === 'PATH') {
+                        pathContent.value = currentRuleContent;
+                    } else if (currentRuleType === 'HANDLER') {
+                        handlerContent.value = currentRuleContent;
+                    }
+                }
+            }
+            
+            // 显示对应的规则内容区域
+            function showRuleContent(ruleType) {
+                pathRuleContent.style.display = 'none';
+                handlerRuleContent.style.display = 'none';
+                
+                if (ruleType === 'PATH') {
+                    pathRuleContent.style.display = 'block';
+                } else if (ruleType === 'HANDLER') {
+                    handlerRuleContent.style.display = 'block';
+                }
+            }
+            
+            // 规则类型卡片点击事件
+            ruleTypeCards.forEach(card => {
+                card.addEventListener('click', function() {
+                    const ruleType = this.getAttribute('data-rule-type');
+                    
+                    // 更新卡片状态
+                    ruleTypeCards.forEach(c => c.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // 更新隐藏字段
+                    ruleTypeInput.value = ruleType;
+                    
+                    // 显示对应的规则内容区域
+                    showRuleContent(ruleType);
+                    
+                    // 清空规则内容
+                    pathContent.value = '';
+                    handlerContent.value = '';
+                    ruleContentHidden.value = '';
+                });
+            });
+            
+            // 规则内容变化事件
+            pathContent.addEventListener('input', function() {
+                ruleContentHidden.value = this.value;
+            });
+            
+            handlerContent.addEventListener('change', function() {
+                ruleContentHidden.value = this.value;
+            });
+            
+            // 验证配置
+            validateBtn.addEventListener('click', function() {
+                const formData = new FormData(configForm);
+                const configData = {
+                    id: formData.get('id') || null,
+                    filePath: formData.get('filePath'),
+                    ruleType: formData.get('ruleType'),
+                    ruleContent: formData.get('ruleContent'),
+                    enabled: formData.has('enabled'),
+                    remark: formData.get('remark')
+                };
+                
+                fetch('/config/validate', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(configData)
+                })
+                .then(response => response.json())
+                .then(result => {
+                    const validateResult = document.getElementById('validateResult');
+                    if (result.code === 200) {
+                        validateResult.innerHTML = `
+                            <div class="alert alert-success">
+                                <i class="bi bi-check-circle"></i>
+                                <strong>验证通过！</strong>
+                                <p class="mb-0 mt-2">${result.data || '配置有效，可以正常使用。'}</p>
+                            </div>
+                        `;
+                    } else {
+                        validateResult.innerHTML = `
+                            <div class="alert alert-danger">
+                                <i class="bi bi-exclamation-triangle"></i>
+                                <strong>验证失败！</strong>
+                                <p class="mb-0 mt-2">${result.message}</p>
+                            </div>
+                        `;
+                    }
+                    
+                    const validateModal = new bootstrap.Modal(document.getElementById('validateModal'));
+                    validateModal.show();
+                })
+                .catch(error => {
+                    console.error('验证失败:', error);
+                    const validateResult = document.getElementById('validateResult');
+                    validateResult.innerHTML = `
+                        <div class="alert alert-danger">
+                            <i class="bi bi-exclamation-triangle"></i>
+                            <strong>验证出错！</strong>
+                            <p class="mb-0 mt-2">网络错误或服务器异常，请稍后重试。</p>
+                        </div>
+                    `;
+                    
+                    const validateModal = new bootstrap.Modal(document.getElementById('validateModal'));
+                    validateModal.show();
+                });
+            });
+            
+            // 表单提交前验证
+            configForm.addEventListener('submit', function(e) {
+                if (!ruleTypeInput.value) {
+                    e.preventDefault();
+                    alert('请选择规则类型');
+                    return;
+                }
+                
+                if (!ruleContentHidden.value) {
+                    e.preventDefault();
+                    alert('请填写规则内容');
+                    return;
+                }
+            });
+            
+            // 初始化
+            initRuleType();
+        });
+    </script>
+</body>
+</html>

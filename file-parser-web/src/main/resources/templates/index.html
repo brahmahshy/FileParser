@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>文件解析工具 - 首页</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.7.2/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .card-stats {
+            transition: transform 0.2s;
+        }
+        .card-stats:hover {
+            transform: translateY(-5px);
+        }
+        .stats-icon {
+            font-size: 2rem;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="bi bi-file-earmark-text"></i>
+                文件解析工具
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="/">首页</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/config">配置管理</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/scheduler">调度器</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/about">关于</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <!-- 错误提示 -->
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <i class="bi bi-exclamation-triangle"></i>
+            <span th:text="${error}"></span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+
+        <!-- 页面标题 -->
+        <div class="row mb-4">
+            <div class="col">
+                <h1 class="display-6">
+                    <i class="bi bi-house"></i>
+                    欢迎使用文件解析工具
+                </h1>
+                <p class="lead text-muted">高效、可靠的文件解析和处理平台</p>
+            </div>
+        </div>
+
+        <!-- 统计卡片 -->
+        <div class="row mb-4">
+            <!-- 配置统计 -->
+            <div class="col-md-3 mb-3">
+                <div class="card card-stats h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="stats-icon text-primary mb-2">
+                            <i class="bi bi-gear"></i>
+                        </div>
+                        <h3 class="card-title" th:text="${totalConfigs}">0</h3>
+                        <p class="card-text text-muted">总配置数</p>
+                        <small class="text-success">
+                            <i class="bi bi-check-circle"></i>
+                            <span th:text="${enabledConfigs}">0</span> 个已启用
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 处理器统计 -->
+            <div class="col-md-3 mb-3">
+                <div class="card card-stats h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="stats-icon text-info mb-2">
+                            <i class="bi bi-cpu"></i>
+                        </div>
+                        <h3 class="card-title" th:text="${availableProcessors}">0</h3>
+                        <p class="card-text text-muted">可用处理器</p>
+                        <small class="text-info">
+                            <i class="bi bi-lightning"></i>
+                            特殊处理器
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 成功处理统计 -->
+            <div class="col-md-3 mb-3">
+                <div class="card card-stats h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="stats-icon text-success mb-2">
+                            <i class="bi bi-check-circle"></i>
+                        </div>
+                        <h3 class="card-title" th:text="${processStats['SUCCESS'] ?: 0}">0</h3>
+                        <p class="card-text text-muted">成功处理</p>
+                        <small class="text-success">
+                            <i class="bi bi-arrow-up"></i>
+                            已完成文件
+                        </small>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 待处理统计 -->
+            <div class="col-md-3 mb-3">
+                <div class="card card-stats h-100 border-0 shadow-sm">
+                    <div class="card-body text-center">
+                        <div class="stats-icon text-warning mb-2">
+                            <i class="bi bi-clock"></i>
+                        </div>
+                        <h3 class="card-title" th:text="${processStats['PENDING'] ?: 0}">0</h3>
+                        <p class="card-text text-muted">待处理</p>
+                        <small class="text-warning">
+                            <i class="bi bi-hourglass-split"></i>
+                            排队中
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 快速操作 -->
+        <div class="row mb-4">
+            <div class="col">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-lightning"></i>
+                            快速操作
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <div class="d-grid">
+                                    <a href="/config/add" class="btn btn-primary btn-lg">
+                                        <i class="bi bi-plus-circle"></i>
+                                        添加配置
+                                    </a>
+                                </div>
+                                <small class="text-muted mt-2 d-block">创建新的文件解析配置</small>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="d-grid">
+                                    <a href="/config" class="btn btn-outline-primary btn-lg">
+                                        <i class="bi bi-list"></i>
+                                        查看配置
+                                    </a>
+                                </div>
+                                <small class="text-muted mt-2 d-block">管理现有的解析配置</small>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="d-grid">
+                                    <a href="/scheduler" class="btn btn-outline-success btn-lg">
+                                        <i class="bi bi-play-circle"></i>
+                                        调度器管理
+                                    </a>
+                                </div>
+                                <small class="text-muted mt-2 d-block">监控和控制文件处理</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 处理状态详情 -->
+        <div class="row" th:if="${processStats}">
+            <div class="col">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-light">
+                        <h5 class="card-title mb-0">
+                            <i class="bi bi-bar-chart"></i>
+                            文件处理状态
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3" th:each="stat : ${processStats}">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-medium" th:text="${stat.key == 'PENDING' ? '待处理' : (stat.key == 'PROCESSING' ? '处理中' : (stat.key == 'SUCCESS' ? '成功' : '失败'))}"></span>
+                                        <span class="badge" 
+                                              th:classappend="${stat.key == 'SUCCESS' ? 'bg-success' : (stat.key == 'FAILED' ? 'bg-danger' : (stat.key == 'PROCESSING' ? 'bg-info' : 'bg-warning'))}"
+                                              th:text="${stat.value}"></span>
+                                    </div>
+                                    <div class="progress mt-1" style="height: 6px;">
+                                        <div class="progress-bar" 
+                                             th:classappend="${stat.key == 'SUCCESS' ? 'bg-success' : (stat.key == 'FAILED' ? 'bg-danger' : (stat.key == 'PROCESSING' ? 'bg-info' : 'bg-warning'))}"
+                                             th:style="'width: ' + (${stat.value} > 0 ? (${stat.value} * 100 / (${processStats.values().stream().mapToInt(Integer::intValue).sum()} ?: 1)) : 0) + '%'"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="text-center">
+                                    <div class="mb-3">
+                                        <i class="bi bi-files display-1 text-muted"></i>
+                                    </div>
+                                    <h4 th:text="${processStats.values().stream().mapToInt(Integer::intValue).sum()}">0</h4>
+                                    <p class="text-muted">总文件数</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 页脚 -->
+    <footer class="bg-light mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-file-earmark-text"></i>
+                        文件解析工具 v1.0.0
+                    </p>
+                </div>
+                <div class="col-md-6 text-md-end">
+                    <p class="text-muted mb-0">
+                        <i class="bi bi-code-slash"></i>
+                        基于 Spring Boot 3.5.4 + JDK 21
+                    </p>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
